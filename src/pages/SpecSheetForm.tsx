@@ -4,7 +4,8 @@ import { useApp } from '../context/AppContext';
 import { Layout } from '../components/layout';
 import { Button, Input, Select } from '../components/common';
 import type { SpecSheetFormData, SpecWorkItemFormData, SpecSheetHeader } from '../types';
-import { WORK_ITEM_CATEGORIES, DISCIPLINE_OPTIONS } from '../types';
+import { WORK_ITEM_CATEGORIES, DISCIPLINE_OPTIONS, AKKOORD_LABELS, AKKOORD_COLORS } from '../types';
+import type { AkkoordStatus } from '../types';
 
 const defaultHeader: SpecSheetHeader = {
   opdrachtgever: '',
@@ -19,6 +20,7 @@ const defaultHeader: SpecSheetHeader = {
   datumGemeld: '',
   discipline: 'Brandpreventie',
   datumVerstrekt: '',
+  akkoord: 'NTB',
   ak: 15
 };
 
@@ -46,6 +48,7 @@ export const SpecSheetForm = () => {
   const [header, setHeader] = useState<SpecSheetHeader>(defaultHeader);
   const [workItems, setWorkItems] = useState<SpecWorkItemFormData[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
 
   // Load existing data if editing
   useEffect(() => {
@@ -96,7 +99,11 @@ export const SpecSheetForm = () => {
   };
 
   const addWorkItem = () => {
-    setWorkItems(prev => [...prev, { ...defaultWorkItem }]);
+    setWorkItems(prev => {
+      const newItems = [...prev, { ...defaultWorkItem }];
+      setExpandedItems(exp => new Set([...exp, newItems.length - 1]));
+      return newItems;
+    });
   };
 
   const updateWorkItem = (index: number, field: string, value: string) => {
@@ -122,6 +129,14 @@ export const SpecSheetForm = () => {
 
   const removeWorkItem = (index: number) => {
     setWorkItems(prev => prev.filter((_, i) => i !== index));
+    setExpandedItems(prev => {
+      const newSet = new Set<number>();
+      prev.forEach(i => {
+        if (i < index) newSet.add(i);
+        else if (i > index) newSet.add(i - 1);
+      });
+      return newSet;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -166,6 +181,8 @@ export const SpecSheetForm = () => {
     label: discipline
   }));
 
+  const akkoordOptions: AkkoordStatus[] = ['JA', 'NTB', 'NEE'];
+
   return (
     <Layout title={isEditing ? 'Specificatieblad Bewerken' : 'Nieuw Specificatieblad'}>
       <div className="space-y-6">
@@ -195,82 +212,105 @@ export const SpecSheetForm = () => {
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Header Section */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-slate-900">Specificatieblad Informatie</h2>
-              <div className="w-96">
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-slate-900">SPECIFICATIE INFORMATIE</h2>
+                <div className="flex gap-40 items-end">
+                  <div className="w-156">
+                    <Input
+                      label="OMSCHRIJVING"
+                      value={header.omschrijving}
+                      onChange={e => handleHeaderChange('omschrijving', e.target.value)}
+                      placeholder="Titel van de specificatie"
+                      required
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <label className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
+                      AKKOORD
+                    </label>
+                    <div className="flex gap-1 h-10">
+                      {akkoordOptions.map(status => (
+                        <button
+                          key={status}
+                          type="button"
+                          onClick={() => handleHeaderChange('akkoord', status)}
+                          className={`flex-1 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 border-2 ${header.akkoord === status
+                            ? AKKOORD_COLORS[status]
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'}`}
+                        >
+                          {AKKOORD_LABELS[status]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
                 <Input
-                  label="OMSCHRIJVING"
-                  value={header.omschrijving}
-                  onChange={e => handleHeaderChange('omschrijving', e.target.value)}
-                  placeholder="Titel van de specificatie"
-                  required
+                  label="OPDRACHTGEVER"
+                  value={header.opdrachtgever}
+                  onChange={e => handleHeaderChange('opdrachtgever', e.target.value)}
+                  placeholder="Naam opdrachtgever"
+                />
+
+                <Input
+                  label="BOUWDEEL"
+                  value={header.bouwdeel}
+                  onChange={e => handleHeaderChange('bouwdeel', e.target.value)}
+                  placeholder="Bouwdeel"
+                />
+
+                <Input
+                  label="VERDIEPING"
+                  value={header.verdieping}
+                  onChange={e => handleHeaderChange('verdieping', e.target.value)}
+                  placeholder="1"
+                />
+
+                <Select
+                  label="DISCIPLINE"
+                  value={header.discipline}
+                  onChange={e => handleHeaderChange('discipline', e.target.value)}
+                  options={disciplineOptions}
+                />
+
+                <Input
+                  label="DATUM"
+                  type="date"
+                  value={header.datum}
+                  onChange={e => handleHeaderChange('datum', e.target.value)}
+                />
+
+                <Input
+                  label="DATUM GEMELD"
+                  type="date"
+                  value={header.datumGemeld}
+                  onChange={e => handleHeaderChange('datumGemeld', e.target.value)}
+                />
+
+                <Input
+                  label="DATUM UITVOERING"
+                  type="date"
+                  value={header.datumUitvoering}
+                  onChange={e => handleHeaderChange('datumUitvoering', e.target.value)}
+                />
+
+                <Input
+                  label="DATUM VERSTREKT"
+                  type="date"
+                  value={header.datumVerstrekt}
+                  onChange={e => handleHeaderChange('datumVerstrekt', e.target.value)}
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              <Input
-                label="OPDRACHTGEVER"
-                value={header.opdrachtgever}
-                onChange={e => handleHeaderChange('opdrachtgever', e.target.value)}
-                placeholder="Naam opdrachtgever"
-              />
-
-              <Input
-                label="BOUWDEEL"
-                value={header.bouwdeel}
-                onChange={e => handleHeaderChange('bouwdeel', e.target.value)}
-                placeholder="Bouwdeel"
-              />
-
-              <Input
-                label="VERDIEPING"
-                value={header.verdieping}
-                onChange={e => handleHeaderChange('verdieping', e.target.value)}
-                placeholder="1"
-              />
-
-              <Select
-                label="DISCIPLINE"
-                value={header.discipline}
-                onChange={e => handleHeaderChange('discipline', e.target.value)}
-                options={disciplineOptions}
-              />
-
-              <Input
-                label="DATUM"
-                type="date"
-                value={header.datum}
-                onChange={e => handleHeaderChange('datum', e.target.value)}
-              />
-
-              <Input
-                label="DATUM GEMELD"
-                type="date"
-                value={header.datumGemeld}
-                onChange={e => handleHeaderChange('datumGemeld', e.target.value)}
-              />
-
-              <Input
-                label="DATUM UITVOERING"
-                type="date"
-                value={header.datumUitvoering}
-                onChange={e => handleHeaderChange('datumUitvoering', e.target.value)}
-              />
-
-              <Input
-                label="DATUM VERSTREKT"
-                type="date"
-                value={header.datumVerstrekt}
-                onChange={e => handleHeaderChange('datumVerstrekt', e.target.value)}
-              />
             </div>
           </div>
 
           {/* Work Items Section */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-slate-900">Werkzaamheden</h2>
+              <h2 className="text-lg font-semibold text-slate-900">WERKZAAMHEDEN</h2>
               <Button type="button" onClick={addWorkItem} size="sm">
                 <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -286,112 +326,128 @@ export const SpecSheetForm = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                {workItems.map((item, index) => (
-                  <div key={index} className="border border-slate-200 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-medium text-slate-900">Regel {index + 1}</h3>
-                      <button
-                        type="button"
-                        onClick={() => removeWorkItem(index)}
-                        className="text-red-600 hover:text-red-800 p-1"
-                      >
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-                      <Input
-                        label="Item"
-                        value={item.item}
-                        onChange={e => updateWorkItem(index, 'item', e.target.value)}
-                        placeholder="Item code"
-                      />
-
-                      <Input
-                        label="Omschrijving"
-                        value={item.omschrijving}
-                        onChange={e => updateWorkItem(index, 'omschrijving', e.target.value)}
-                        placeholder="Beschrijving"
-                      />
-
-                      <Input
-                        label="Opmerking"
-                        value={item.opmerking}
-                        onChange={e => updateWorkItem(index, 'opmerking', e.target.value)}
-                        placeholder="Opmerking"
-                      />
-
-                      <Input
-                        label="Aantal (#)"
-                        type="number"
-                        value={item.aantal}
-                        onChange={e => updateWorkItem(index, 'aantal', e.target.value)}
-                        placeholder="0"
-                        min="0"
-                        step="0.01"
-                      />
-
-                      <Input
-                        label="EHD"
-                        value={item.ehd}
-                        onChange={e => updateWorkItem(index, 'ehd', e.target.value)}
-                        placeholder="stuks"
-                      />
-
-                      <Input
-                        label="Prijs/ehd (€)"
-                        type="number"
-                        value={item.prijsPerEhd}
-                        onChange={e => updateWorkItem(index, 'prijsPerEhd', e.target.value)}
-                        placeholder="0.00"
-                        min="0"
-                        step="0.01"
-                      />
-
-                      <Input
-                        label="Omzet (€)"
-                        type="number"
-                        value={item.inkoopprijs}
-                        onChange={e => updateWorkItem(index, 'inkoopprijs', e.target.value)}
-                        placeholder="0.00"
-                        min="0"
-                        step="0.01"
-                      />
-
-                      <Input
-                        label="AK %"
-                        type="number"
-                        value={item.ak}
-                        onChange={e => updateWorkItem(index, 'ak', e.target.value)}
-                        placeholder="15"
-                        min="0"
-                        max="100"
-                        step="1.0"
-                      />
-                    </div>
-
-                    {/* Category Inputs */}
-                    <div className="border-t border-slate-200 pt-4">
-                      <h4 className="font-medium text-slate-900 mb-3">Inkoopprijs per Categorie (€)</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {WORK_ITEM_CATEGORIES.map(category => (
-                          <Input
-                            key={category}
-                            label={category}
-                            type="number"
-                            value={item.categorieen[category] || ''}
-                            onChange={e => updateWorkItem(index, `categorieen.${category}`, e.target.value)}
-                            placeholder="0.00"
-                            min="0"
-                            step="0.01"
-                          />
-                        ))}
+                {workItems.map((item, index) => {
+                  const isExpanded = expandedItems.has(index);
+                  return (
+                    <div key={index} className="border border-slate-200 rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedItems(prev => {
+                              const newSet = new Set(prev);
+                              if (newSet.has(index)) newSet.delete(index);
+                              else newSet.add(index);
+                              return newSet;
+                            })}
+                            className="mr-2 text-slate-600 hover:text-slate-800 p-1"
+                          >
+                            {isExpanded ? '−' : '+'}
+                          </button>
+                          <h3 className="font-medium text-slate-900">Regel {index + 1}</h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeWorkItem(index)}
+                          className="text-red-600 hover:text-red-800 p-1"
+                        >
+                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
                       </div>
+
+                      {isExpanded && (
+                        <>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                            <div className="lg:col-span-2">
+                              <Input
+                                label="OMSCHRIJVING"
+                                value={item.omschrijving}
+                                onChange={e => updateWorkItem(index, 'omschrijving', e.target.value)}
+                                placeholder="Beschrijving"
+                              />
+                            </div>
+
+                            <Input
+                              label="OPMERKING"
+                              value={item.opmerking}
+                              onChange={e => updateWorkItem(index, 'opmerking', e.target.value)}
+                              placeholder="Opmerking"
+                            />
+
+                            <Input
+                              label="EHD"
+                              value={item.ehd}
+                              onChange={e => updateWorkItem(index, 'ehd', e.target.value)}
+                              placeholder="stuks"
+                            />
+
+                            <Input
+                              label="AANTAL (#)"
+                              type="number"
+                              value={item.aantal}
+                              onChange={e => updateWorkItem(index, 'aantal', e.target.value)}
+                              placeholder="0"
+                              min="0"
+                              step="0.01"
+                            />
+
+                            <Input
+                              label="PRIJS/EHD (€)"
+                              type="number"
+                              value={item.prijsPerEhd}
+                              onChange={e => updateWorkItem(index, 'prijsPerEhd', e.target.value)}
+                              placeholder="0.00"
+                              min="0"
+                              step="0.01"
+                            />
+
+                            <Input
+                              label="OMZET (€)"
+                              type="number"
+                              value={item.inkoopprijs}
+                              onChange={e => updateWorkItem(index, 'inkoopprijs', e.target.value)}
+                              placeholder="0.00"
+                              min="0"
+                              step="0.01"
+                            />
+
+                            <Input
+                              label="AK %"
+                              type="number"
+                              value={item.ak}
+                              onChange={e => updateWorkItem(index, 'ak', e.target.value)}
+                              placeholder="15"
+                              min="0"
+                              max="100"
+                              step="1.0"
+                            />
+                          </div>
+
+                          {/* Category Inputs */}
+                          <div className="border-t border-slate-200 pt-4">
+                            <h4 className="font-medium text-slate-900 mb-3">INKOOPPRIJS PER CATEGORIE (€)</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                              {WORK_ITEM_CATEGORIES.map(category => (
+                                <Input
+                                  key={category}
+                                  label={category.toUpperCase()}
+                                  type="number"
+                                  value={item.categorieen[category] || ''}
+                                  onChange={e => updateWorkItem(index, `categorieen.${category}`, e.target.value)}
+                                  placeholder="0.00"
+                                  min="0"
+                                  step="0.01"
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

@@ -6,6 +6,9 @@ export type Discipline =
   | 'Tegelwerk'
   | 'Timmerwerk';
 
+// Akkoord Status Type
+export type AkkoordStatus = 'JA' | 'NTB' | 'NEE';
+
 // Project Status Types
 export type ProjectStatus = 'planning' | 'in_progress' | 'completed' | 'on_hold';
 
@@ -51,6 +54,7 @@ export interface SpecSheetHeader {
   datumGemeld: string;     // Reported date
   discipline: Discipline;  // Discipline
   datumVerstrekt: string;  // Provided date
+  akkoord: AkkoordStatus;  // Agreement status (JA/NTB/NEE)
   ak: number;              // AK percentage (default 15%)
 }
 
@@ -266,4 +270,17 @@ export const DISCIPLINE_LABELS: Record<Discipline, string> = {
   Stucwerk: 'Stucwerk',
   Tegelwerk: 'Tegelwerk',
   Timmerwerk: 'Timmerwerk'
+};
+
+// Akkoord Status Labels
+export const AKKOORD_LABELS: Record<AkkoordStatus, string> = {
+  JA: 'JA',
+  NTB: 'NTB',
+  NEE: 'NEE'
+};
+
+export const AKKOORD_COLORS: Record<AkkoordStatus, string> = {
+  JA: 'bg-green-100 text-green-800 border-green-200',
+  NTB: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  NEE: 'bg-red-100 text-red-800 border-red-200'
 };

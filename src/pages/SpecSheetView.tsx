@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Layout } from '../components/layout';
 import { Button } from '../components/common';
 import { formatCurrency, formatDate } from '../lib/validation';
+import { AKKOORD_LABELS, AKKOORD_COLORS } from '../types';
 
 export const SpecSheetView = () => {
   const navigate = useNavigate();
@@ -47,7 +48,12 @@ export const SpecSheetView = () => {
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">{header.specSheetNumber}) {header.omschrijving}</h1>
-            <p className="text-slate-500 mt-1">{project.name} - {header.bouwdeel}</p>
+            <div className="flex items-center gap-3 mt-2">
+              <span className={`px-3 py-1 rounded-full text-sm font-medium border ${AKKOORD_COLORS[header.akkoord]}`}>
+                Akkoord: {AKKOORD_LABELS[header.akkoord]}
+              </span>
+              <span className="text-slate-500">{project.name} - {header.bouwdeel}</span>
+            </div>
           </div>
 
           <div className="flex gap-2">
@@ -100,6 +106,12 @@ export const SpecSheetView = () => {
                 <p className="text-slate-900">{header.discipline}</p>
               </div>
               <div>
+                <span className="text-sm font-medium text-slate-500">AKKOORD:</span>
+                <p className={`inline-flex px-2 py-1 rounded text-sm font-medium border ${AKKOORD_COLORS[header.akkoord]}`}>
+                  {AKKOORD_LABELS[header.akkoord]}
+                </p>
+              </div>
+              <div>
                 <span className="text-sm font-medium text-slate-500">DATUM VERSTREKT:</span>
                 <p className="text-slate-900">{header.datumVerstrekt ? formatDate(header.datumVerstrekt) : '-'}</p>
               </div>
@@ -114,7 +126,7 @@ export const SpecSheetView = () => {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-xl shadow-sm border border-slate-200">
               <div className="px-6 py-4 border-b border-slate-200">
-                <h2 className="text-lg font-semibold text-slate-900">Werkzaamheden ({workItems.length})</h2>
+                <h2 className="text-lg font-semibold text-slate-900">WERKZAAMHEDEN ({workItems.length})</h2>
               </div>
 
               {workItems.length === 0 ? (
@@ -127,15 +139,14 @@ export const SpecSheetView = () => {
                     <div key={item.id} className="px-6 py-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
+                          <div className="grid grid-cols-2 gap-3 mb-2">
                             <span className="text-sm font-medium text-slate-900">Regel {index + 1}</span>
-                            <span className="text-xs text-slate-500">Item: {item.item}</span>
+                            <p className="col-span-2 text-sm text-slate-900"><strong>Omschrijving:</strong> {item.omschrijving}</p>
                           </div>
-                          <p className="text-sm text-slate-900 mb-1"><strong>Omschrijving:</strong> {item.omschrijving}</p>
                           {item.opmerking && (
-                            <p className="text-sm text-slate-600 mb-2"><strong>Opmerking:</strong> {item.opmerking}</p>
+                            <p className="text-sm text-slate-600 mb-2"><strong>OPMERKING:</strong> {item.opmerking}</p>
                           )}
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-xs">
                             <div>
                               <span className="text-slate-500">Aantal:</span>
                               <p className="font-medium">{item.aantal} {item.ehd}</p>
@@ -145,12 +156,16 @@ export const SpecSheetView = () => {
                               <p className="font-medium">{formatCurrency(item.prijsPerEhd)}</p>
                             </div>
                             <div>
-                              <span className="text-slate-500">Prijs totaal:</span>
+                              <span className="text-slate-500">Omzet:</span>
                               <p className="font-medium">{formatCurrency(item.prijsTotaal)}</p>
                             </div>
                             <div>
-                              <span className="text-slate-500">Inkoopprijs:</span>
+                              <span className="text-slate-500">Kosten:</span>
                               <p className="font-medium">{formatCurrency(item.inkoopprijs)}</p>
+                            </div>
+                            <div>
+                              <span className="text-slate-500">Winst:</span>
+                              <p className="font-medium">{formatCurrency(item.prijsTotaal - item.inkoopprijs)}</p>
                             </div>
                           </div>
                         </div>
@@ -165,11 +180,11 @@ export const SpecSheetView = () => {
 
         {/* Totals Summary */}
         <div className="mt-6 bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900 mb-6">Totaaloverzicht</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-6">TOTAALOVERZICHT</h2>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <div className="text-center">
-              <p className="text-sm text-muted-foreground">Omzet</p>
+              <p className="text-sm text-slate-500">Omzet</p>
               <p className="text-lg font-semibold tracking-tight tabular-nums text-slate-900">{formatCurrency(totals.omzet)}</p>
             </div>
             <div className="text-center">
@@ -245,7 +260,7 @@ export const SpecSheetView = () => {
                 <p className="text-2xl font-bold tracking-tight tabular-nums text-slate-900">{formatCurrency(totals.kosten)}</p>
               </div>
               <div className="text-center">
-                <p className="text-sm text-muted-foreground">AK totaal</p>
+                <p className="text-sm text-muted-foreground">AK</p>
                 <p className="text-2xl font-bold tracking-tight tabular-nums text-slate-900">{formatCurrency(totals.omzet - totals.kostenTotaal - totals.winst)}</p>
               </div>
               <div className="text-center">

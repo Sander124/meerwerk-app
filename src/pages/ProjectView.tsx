@@ -7,7 +7,9 @@ import { formatCurrency, formatDate } from '../lib/validation';
 import { exportProjectToJSON, downloadJSON, generateFilename } from '../lib/storage';
 import {
   PROJECT_STATUS_LABELS,
-  PROJECT_STATUS_COLORS
+  PROJECT_STATUS_COLORS,
+  AKKOORD_LABELS,
+  AKKOORD_COLORS
 } from '../types';
 import { calculateProjectTotal } from '../lib/calculations';
 import type { SpecSheet } from '../types';
@@ -130,19 +132,19 @@ export const ProjectView = () => {
 
           {/* Financial Summary */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Financieel Overzicht</h2>
+            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Financieel Overzicht meer/minder-werk</h2>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-slate-600">Meerwerk:</span>
+                <span className="text-slate-600">Omzet:</span>
                 <span className="font-medium text-green-600">{formatCurrency(projectTotal.meerwerk)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Minderwerk:</span>
+                <span className="text-slate-600">Kosten:</span>
                 <span className="font-medium text-red-600">{formatCurrency(projectTotal.minderwerk)}</span>
               </div>
               <div className="border-t border-slate-200 pt-2 mt-2">
                 <div className="flex justify-between">
-                  <span className="font-medium text-slate-900">Netto:</span>
+                  <span className="font-medium text-slate-900">Winst:</span>
                   <span className={`font-bold ${projectTotal.netBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {formatCurrency(projectTotal.netBalance)}
                   </span>
@@ -155,7 +157,7 @@ export const ProjectView = () => {
         {/* Spec Sheets */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200">
           <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Specificatiebladen</h2>
+            <h2 className="text-lg font-semibold text-slate-900">SPECIFICATIEBLADEN</h2>
             <Link to={`/projects/${id}/specsheets/new`}>
               <Button size="sm">
                 <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -241,14 +243,17 @@ const SpecSheetRow = ({ sheet, onDelete }: SpecSheetRowProps) => {
       <div className="px-6 py-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-slate-900">{sheet.header.projectNummer}</span>
+            <span className="text-sm font-medium text-slate-900">{sheet.header.specSheetNumber}. {sheet.header.omschrijving}</span>
+            <span className={`px-2 py-0.5 rounded text-xs font-medium border ${AKKOORD_COLORS[sheet.header.akkoord]}`}>
+              {AKKOORD_LABELS[sheet.header.akkoord]}
+            </span>
             <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
               {sheet.header.discipline}
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-600">{sheet.header.bouwdeel}</p>
           <p className="mt-1 text-xs text-slate-500">
-            {sheet.workItems.length} werkzamheden • Laatste update: {formatDate(sheet.updatedAt)}
+            {sheet.workItems.length} werkzaamheden • Laatste update: {formatDate(sheet.updatedAt)}
           </p>
         </div>
         <div className="flex items-center gap-4 ml-4">
