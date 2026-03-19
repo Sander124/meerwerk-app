@@ -6,6 +6,7 @@ import { Button, Input, Select, Modal } from '../components/common';
 import { validateProject, formatValidationErrors } from '../lib/validation';
 import type { ProjectFormData } from '../types';
 import { PROJECT_STATUS_LABELS } from '../types';
+import type { ProjectCategory } from '../types';
 
 const defaultFormData: ProjectFormData = {
   name: '',
@@ -22,7 +23,11 @@ const defaultFormData: ProjectFormData = {
   startDate: '',
   endDate: '',
   status: 'planning',
-  projectNummer: ''
+  projectNummer: '',
+  category: 'Woningbouw',
+  bedrijfsleider: '',
+  uitvoerder: '',
+  werkvoorbereider: ''
 };
 
 export const ProjectForm = () => {
@@ -49,7 +54,11 @@ export const ProjectForm = () => {
           startDate: project.startDate,
           endDate: project.endDate || '',
           status: project.status,
-          projectNummer: project.projectNummer
+          projectNummer: project.projectNummer,
+          category: project.category,
+          bedrijfsleider: project.bedrijfsleider,
+          uitvoerder: project.uitvoerder,
+          werkvoorbereider: project.werkvoorbereider
         });
       }
     }
@@ -124,6 +133,15 @@ export const ProjectForm = () => {
     value,
     label
   }));
+  
+  const categoryOptions: ProjectCategory[] = [
+    'Mutatie',
+    'Renovatie',
+    'Specials',
+    'Woningbouw',
+    'Utiliteit',
+    'Anders'
+  ];
 
   return (
     <Layout title={isEditing ? 'Project Bewerken' : 'Nieuw Project'}>
@@ -164,6 +182,12 @@ export const ProjectForm = () => {
                 value={formData.status}
                 onChange={e => handleChange('status', e.target.value)}
                 options={statusOptions}
+              />
+              <Select
+                label="Werk Categorie"
+                value={formData.category}
+                onChange={e => handleChange('category', e.target.value)}
+                options={categoryOptions.map(cat => ({ value: cat, label: cat }))}
               />
               <Input
                 label="Startdatum"
@@ -246,6 +270,31 @@ export const ProjectForm = () => {
                   required
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Team Members */}
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Teamleden</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Input
+                label="Bedrijfsleider"
+                value={formData.bedrijfsleider}
+                onChange={e => handleChange('bedrijfsleider', e.target.value)}
+                placeholder="Naam bedrijfsleider"
+              />
+              <Input
+                label="Uitvoerder"
+                value={formData.uitvoerder}
+                onChange={e => handleChange('uitvoerder', e.target.value)}
+                placeholder="Naam uitvoerder"
+              />
+              <Input
+                label="Werkvoorbereider"
+                value={formData.werkvoorbereider}
+                onChange={e => handleChange('werkvoorbereider', e.target.value)}
+                placeholder="Naam werkvoorbereider"
+              />
             </div>
           </div>
 

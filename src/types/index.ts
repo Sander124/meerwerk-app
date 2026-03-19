@@ -12,6 +12,9 @@ export type AkkoordStatus = 'JA' | 'NTB' | 'NEE';
 // Project Status Types
 export type ProjectStatus = 'planning' | 'in_progress' | 'completed' | 'on_hold';
 
+// Project Category Types
+export type ProjectCategory = 'Mutatie' | 'Renovatie' | 'Specials' | 'Woningbouw' | 'Utiliteit' | 'Anders';
+
 // Customer Information
 export interface Customer {
   name: string;
@@ -36,6 +39,10 @@ export interface Project {
   endDate: string;
   status: ProjectStatus;
   projectNummer: string;    // Added for reference
+  category: ProjectCategory;
+  bedrijfsleider: string;
+  uitvoerder: string;
+  werkvoorbereider: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -136,6 +143,10 @@ export interface ProjectFormData {
   endDate: string;
   status: ProjectStatus;
   projectNummer: string;
+  category: ProjectCategory;
+  bedrijfsleider: string;
+  uitvoerder: string;
+  werkvoorbereider: string;
 }
 
 export interface SpecSheetFormData {
