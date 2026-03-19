@@ -12,6 +12,10 @@ export const Dashboard = () => {
   return (
     <Layout title="Dashboard">
       <div className="max-w-7xl mx-auto space-y-8">
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+        </div>
+
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           {/* Total Projects */}

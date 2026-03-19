@@ -16,10 +16,11 @@ import type { SpecSheet } from '../types';
 
 export const ProjectView = () => {
   const { id } = useParams();
-  const { getProject, getSpecSheetsForProject, deleteSpecSheet } = useApp();
+  const { getProject, getSpecSheetsForProject, getWorkItemsForProject, deleteSpecSheet } = useApp();
 
   const project = id ? getProject(id) : undefined;
   const specSheets = id ? getSpecSheetsForProject(id) : [];
+  const workItems = id ? getWorkItemsForProject(id) : [];
   const projectTotal = id ? calculateProjectTotal(specSheets, id) : { meerwerk: 0, minderwerk: 0, netBalance: 0 };
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [sheetToDelete, setSheetToDelete] = useState<SpecSheet | null>(null);
@@ -39,7 +40,7 @@ export const ProjectView = () => {
   }
 
   const handleExport = () => {
-    const json = exportProjectToJSON(project, specSheets);
+    const json = exportProjectToJSON(project, specSheets, workItems);
     const filename = generateFilename(`project_${project.name.replace(/\s+/g, '_')}`);
     downloadJSON(json, filename);
   };
@@ -103,7 +104,7 @@ export const ProjectView = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Customer Info */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Klant</h2>
+            <h2 className="text-base font-medium text-slate-500 mb-4">Klant</h2>
             <div className="space-y-2">
               <p className="font-medium text-slate-900">{project.customer.name}</p>
               {project.customer.email && (
@@ -117,7 +118,7 @@ export const ProjectView = () => {
 
           {/* Dates */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Datums</h2>
+            <h2 className="text-base font-medium text-slate-500 mb-4">Datums</h2>
             <div className="space-y-2">
               <p className="text-sm">
                 <span className="text-slate-500">Start:</span>{' '}
@@ -132,7 +133,7 @@ export const ProjectView = () => {
 
           {/* Financial Summary */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-4">Financieel Overzicht meer/minder-werk</h2>
+            <h2 className="text-base font-medium text-slate-500 mb-4">Financieel overzicht meer/minder-werk</h2>
             <div className="space-y-2">
               <div className="flex justify-between">
                 <span className="text-slate-600">Omzet:</span>
@@ -157,7 +158,7 @@ export const ProjectView = () => {
         {/* Spec Sheets */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200">
           <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">SPECIFICATIEBLADEN</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Specificatiebladen</h2>
             <Link to={`/projects/${id}/specsheets/new`}>
               <Button size="sm">
                 <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -16,7 +16,7 @@ export const Sidebar = () => {
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-zinc-200/50 flex flex-col">
+    <aside className="w-48 bg-white border-r border-zinc-200/50 flex flex-col">
       {/* Logo */}
       <div className="h-16 flex items-center px-6 border-b border-zinc-200/50">
         <h1 className="text-xl font-bold tracking-tight text-slate-900">Meerwerk</h1>

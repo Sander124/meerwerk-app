@@ -28,8 +28,8 @@ export const Projects = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Alle Projecten</h2>
-            <p className="text-sm text-slate-500">{filteredProjects.length} projecten</p>
+            <h1 className="text-2xl font-bold text-slate-900">Alle Projecten</h1>
+            <p className="text-sm text-slate-500 mt-2">{filteredProjects.length} projecten</p>
           </div>
           <Link to="/projects/new">
             <Button>

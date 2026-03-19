@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import type { Project, SpecSheet, ProjectFormData, SpecSheetFormData, DashboardStats } from '../types';
+import type { Project, SpecSheet, ProjectFormData, SpecSheetFormData, DashboardStats, WorkItem, WorkItemFormData } from '../types';
 import { loadData, saveData } from '../lib/storage';
 import { calculateDashboardStats, calculateSpecSheetTotals, calculateProjectTotal } from '../lib/calculations';
 
@@ -8,11 +8,13 @@ interface AppContextType {
   // Data
   projects: Project[];
   specSheets: SpecSheet[];
+  workItems: WorkItem[];
 
   // Computed
   dashboardStats: DashboardStats;
   getProjectTotal: (projectId: string) => { meerwerk: number; minderwerk: number; netBalance: number };
   getSpecSheetsForProject: (projectId: string) => SpecSheet[];
+  getWorkItemsForProject: (projectId: string) => WorkItem[];
 
   // Project CRUD
   addProject: (data: ProjectFormData) => Promise<Project>;
@@ -25,6 +27,12 @@ interface AppContextType {
   updateSpecSheet: (id: string, data: SpecSheetFormData) => Promise<SpecSheet | null>;
   deleteSpecSheet: (id: string) => Promise<boolean>;
   getSpecSheet: (id: string) => SpecSheet | undefined;
+
+  // Work Item CRUD
+  addWorkItem: (projectId: string, data: WorkItemFormData) => Promise<WorkItem>;
+  updateWorkItem: (id: string, data: WorkItemFormData) => Promise<WorkItem | null>;
+  deleteWorkItem: (id: string) => Promise<boolean>;
+  getWorkItem: (id: string) => WorkItem | undefined;
 
   // UI State
   isLoading: boolean;
@@ -49,6 +57,7 @@ interface AppProviderProps {
 export const AppProvider = ({ children }: AppProviderProps) => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [specSheets, setSpecSheets] = useState<SpecSheet[]>([]);
+  const [workItems, setWorkItems] = useState<WorkItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,6 +86,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 
         setProjects(data.projects);
         setSpecSheets(updatedSpecSheets);
+        setWorkItems(data.workItems || []);
       } catch (err) {
         setError('Fout bij het laden van gegevens');
         console.error(err);
@@ -88,15 +98,15 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     initializeData();
   }, []);
 
-  // Save data whenever projects or specSheets change
+  // Save data whenever projects, specSheets, or workItems change
   useEffect(() => {
     if (!isLoading) {
-      const success = saveData({ projects, specSheets });
+      const success = saveData({ projects, specSheets, workItems });
       if (!success) {
         setError('Fout bij het opslaan van gegevens');
       }
     }
-  }, [projects, specSheets, isLoading]);
+  }, [projects, specSheets, workItems, isLoading]);
 
   // Computed values
   const dashboardStats: DashboardStats = calculateDashboardStats(projects, specSheets);
@@ -107,6 +117,10 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 
   const getSpecSheetsForProject = (projectId: string) => {
     return specSheets.filter(sheet => sheet.projectId === projectId);
+  };
+
+  const getWorkItemsForProject = (projectId: string) => {
+    return workItems.filter(item => item.projectId === projectId);
   };
 
   // Project CRUD operations
@@ -147,8 +161,9 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     if (index === -1) return false;
 
     setProjects(prev => prev.filter(p => p.id !== id));
-    // Also delete associated spec sheets
+    // Also delete associated spec sheets and work items
     setSpecSheets(prev => prev.filter(s => s.projectId !== id));
+    setWorkItems(prev => prev.filter(w => w.projectId !== id));
 
     return true;
   };
@@ -211,14 +226,70 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     return specSheets.find(s => s.id === id);
   };
 
+  // Work Item CRUD operations
+  const addWorkItem = async (projectId: string, data: WorkItemFormData): Promise<WorkItem> => {
+    const now = new Date().toISOString();
+    const newWorkItem: WorkItem = {
+      id: uuidv4(),
+      projectId,
+      type: data.type as WorkItem['type'],
+      description: data.description,
+      amount: parseFloat(data.amount),
+      category: data.category as WorkItem['category'],
+      specificationRef: data.specificationRef || undefined,
+      createdAt: now,
+      updatedAt: now
+    };
+
+    setWorkItems(prev => [...prev, newWorkItem]);
+    return newWorkItem;
+  };
+
+  const updateWorkItem = async (id: string, data: WorkItemFormData): Promise<WorkItem | null> => {
+    const index = workItems.findIndex(w => w.id === id);
+    if (index === -1) return null;
+
+    const updatedWorkItem: WorkItem = {
+      ...workItems[index],
+      type: data.type as WorkItem['type'],
+      description: data.description,
+      amount: parseFloat(data.amount),
+      category: data.category as WorkItem['category'],
+      specificationRef: data.specificationRef || undefined,
+      updatedAt: new Date().toISOString()
+    };
+
+    setWorkItems(prev => {
+      const newWorkItems = [...prev];
+      newWorkItems[index] = updatedWorkItem;
+      return newWorkItems;
+    });
+
+    return updatedWorkItem;
+  };
+
+  const deleteWorkItem = async (id: string): Promise<boolean> => {
+    const index = workItems.findIndex(w => w.id === id);
+    if (index === -1) return false;
+
+    setWorkItems(prev => prev.filter(w => w.id !== id));
+    return true;
+  };
+
+  const getWorkItem = (id: string): WorkItem | undefined => {
+    return workItems.find(w => w.id === id);
+  };
+
   const clearError = () => setError(null);
 
   const value: AppContextType = {
     projects,
     specSheets,
+    workItems,
     dashboardStats,
     getProjectTotal,
     getSpecSheetsForProject,
+    getWorkItemsForProject,
     addProject,
     updateProject,
     deleteProject,
@@ -227,6 +298,10 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     updateSpecSheet,
     deleteSpecSheet,
     getSpecSheet,
+    addWorkItem,
+    updateWorkItem,
+    deleteWorkItem,
+    getWorkItem,
     isLoading,
     error,
     clearError

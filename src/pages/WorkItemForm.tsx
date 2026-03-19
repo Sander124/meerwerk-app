@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { Layout } from '../components/layout';
 import { Button, Input, Select, TextArea } from '../components/common';
 import { validateWorkItem, formatValidationErrors } from '../lib/validation';
-import type { WorkItemFormData } from '../types';
+import type { WorkItemFormData, WorkItemType } from '../types';
 import { WORK_CATEGORY_LABELS, WORK_ITEM_TYPE_LABELS } from '../types';
 
 const defaultFormData: WorkItemFormData = {
@@ -37,7 +37,7 @@ export const WorkItemForm = () => {
         description: existingItem.description,
         amount: existingItem.amount.toString(),
         category: existingItem.category,
-        specificationRef: existingItem.specificationRef
+        specificationRef: existingItem.specificationRef || ''
       });
     }
   }, [isEditing, existingItem]);
@@ -99,6 +99,10 @@ export const WorkItemForm = () => {
   return (
     <Layout title={isEditing ? 'Item Bewerken' : 'Nieuw Meerwerk/Minderwerk'}>
       <div className="max-w-2xl mx-auto">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-slate-900">{isEditing ? 'Item Bewerken' : 'Nieuw meerwerk/minderwerk'}</h1>
+        </div>
+
         {/* Breadcrumb */}
         <div className="mb-6">
           <nav className="flex items-center gap-2 text-sm">
@@ -217,7 +221,7 @@ export const WorkItemForm = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <span className={`text-sm font-medium ${formData.type === 'meerwerk' ? 'text-green-700' : 'text-red-700'}`}>
-                    {WORK_ITEM_TYPE_LABELS[formData.type]}
+                    {WORK_ITEM_TYPE_LABELS[formData.type as WorkItemType]}
                   </span>
                   <span className="mx-2 text-slate-400">•</span>
                   <span className="text-sm text-slate-600">

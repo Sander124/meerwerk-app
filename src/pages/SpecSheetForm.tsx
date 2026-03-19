@@ -186,6 +186,10 @@ export const SpecSheetForm = () => {
   return (
     <Layout title={isEditing ? 'Specificatieblad Bewerken' : 'Nieuw Specificatieblad'}>
       <div className="space-y-6">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-slate-900">{isEditing ? 'Specificatieblad Bewerken' : 'Nieuw specificatieblad'}</h1>
+        </div>
+
         {/* Breadcrumb */}
         <div className="mb-6">
           <nav className="flex items-center gap-2 text-sm">
@@ -214,7 +218,7 @@ export const SpecSheetForm = () => {
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
             <div className="mb-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-slate-900">SPECIFICATIE INFORMATIE</h2>
+                <h2 className="text-lg font-semibold text-slate-900">Specificatie informatie</h2>
                 <div className="flex gap-40 items-end">
                   <div className="w-156">
                     <Input
@@ -310,7 +314,7 @@ export const SpecSheetForm = () => {
           {/* Work Items Section */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-slate-900">WERKZAAMHEDEN</h2>
+              <h2 className="text-lg font-semibold text-slate-900">Werkzaamheden</h2>
               <Button type="button" onClick={addWorkItem} size="sm">
                 <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -427,7 +431,7 @@ export const SpecSheetForm = () => {
 
                           {/* Category Inputs */}
                           <div className="border-t border-slate-200 pt-4">
-                            <h4 className="font-medium text-slate-900 mb-3">INKOOPPRIJS PER CATEGORIE (€)</h4>
+                            <h4 className="text-base font-medium text-slate-900 mb-3">Inkoopprijs per categorie (€)</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                               {WORK_ITEM_CATEGORIES.map(category => (
                                 <Input

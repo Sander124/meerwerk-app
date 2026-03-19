@@ -128,6 +128,10 @@ export const ProjectForm = () => {
   return (
     <Layout title={isEditing ? 'Project Bewerken' : 'Nieuw Project'}>
       <div className="max-w-3xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-slate-900">{isEditing ? 'Project Bewerken' : 'Nieuw project'}</h1>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Error Message */}
           {errors.submit && (

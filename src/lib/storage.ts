@@ -1,4 +1,4 @@
-import type { Project, SpecSheet, StorageData, ExportData } from '../types';
+import type { Project, SpecSheet, WorkItem, StorageData, ExportData } from '../types';
 
 const STORAGE_KEY = 'meerwerk_app_data';
 const VERSION = '1.0.0';
@@ -6,7 +6,8 @@ const VERSION = '1.0.0';
 // Default empty data
 const getDefaultData = (): StorageData => ({
   projects: [],
-  specSheets: []
+  specSheets: [],
+  workItems: []
 });
 
 // Load data from LocalStorage
@@ -20,7 +21,7 @@ export const loadData = (): StorageData => {
     const parsed = JSON.parse(stored);
 
     // Validate structure
-    if (!parsed.projects || !parsed.specSheets) {
+    if (!parsed.projects || !parsed.specSheets || !parsed.workItems) {
       console.warn('Invalid data structure in storage, resetting...');
       return getDefaultData();
     }
@@ -60,19 +61,21 @@ export const exportToJSON = (data: StorageData): string => {
     version: VERSION,
     exportedAt: new Date().toISOString(),
     projects: data.projects,
-    specSheets: data.specSheets
+    specSheets: data.specSheets,
+    workItems: data.workItems
   };
 
   return JSON.stringify(exportData, null, 2);
 };
 
 // Export single project to JSON
-export const exportProjectToJSON = (project: Project, specSheets: SpecSheet[]): string => {
+export const exportProjectToJSON = (project: Project, specSheets: SpecSheet[], workItems: WorkItem[]): string => {
   const exportData: ExportData = {
     version: VERSION,
     exportedAt: new Date().toISOString(),
     projects: [project],
-    specSheets: specSheets
+    specSheets: specSheets,
+    workItems: workItems
   };
 
   return JSON.stringify(exportData, null, 2);
@@ -103,18 +106,19 @@ export const importFromJSON = (jsonString: string): StorageData | null => {
     const parsed = JSON.parse(jsonString);
 
     // Validate structure
-    if (!parsed.projects || !parsed.specSheets) {
+    if (!parsed.projects || !parsed.specSheets || !parsed.workItems) {
       throw new Error('Invalid data structure');
     }
 
     // Validate array types
-    if (!Array.isArray(parsed.projects) || !Array.isArray(parsed.specSheets)) {
+    if (!Array.isArray(parsed.projects) || !Array.isArray(parsed.specSheets) || !Array.isArray(parsed.workItems)) {
       throw new Error('Invalid data format');
     }
 
     return {
       projects: parsed.projects,
-      specSheets: parsed.specSheets
+      specSheets: parsed.specSheets,
+      workItems: parsed.workItems
     };
   } catch (error) {
     console.error('Error importing data:', error);

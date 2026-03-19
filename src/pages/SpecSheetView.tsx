@@ -126,7 +126,7 @@ export const SpecSheetView = () => {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-xl shadow-sm border border-slate-200">
               <div className="px-6 py-4 border-b border-slate-200">
-                <h2 className="text-lg font-semibold text-slate-900">WERKZAAMHEDEN ({workItems.length})</h2>
+                <h2 className="text-lg font-semibold text-slate-900">Werkzaamheden ({workItems.length})</h2>
               </div>
 
               {workItems.length === 0 ? (
@@ -180,7 +180,7 @@ export const SpecSheetView = () => {
 
         {/* Totals Summary */}
         <div className="mt-6 bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900 mb-6">TOTAALOVERZICHT</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-6">Totaaloverzicht</h2>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <div className="text-center">
