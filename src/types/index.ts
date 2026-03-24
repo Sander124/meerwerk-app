@@ -159,6 +159,7 @@ export interface SpecWorkItemFormData {
 // Legacy types (for backward compatibility during transition)
 export interface WorkItem {
   id: string;
+  projectId: string;
   type: 'meerwerk' | 'minderwerk';
   description: string;
   amount: number;
@@ -245,6 +246,7 @@ export interface ValidationError {
 export interface StorageData {
   projects: Project[];
   specSheets: SpecSheet[];
+  workItems: WorkItem[];
 }
 
 // Export Data Type
@@ -253,6 +255,7 @@ export interface ExportData {
   exportedAt: string;
   projects: Project[];
   specSheets: SpecSheet[];
+  workItems: WorkItem[];
 }
 
 // Status Label Mapping

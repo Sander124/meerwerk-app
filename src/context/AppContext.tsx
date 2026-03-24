@@ -86,7 +86,8 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 
         setProjects(data.projects);
         setSpecSheets(updatedSpecSheets);
-        setWorkItems(data.workItems || []);
+        // Backward compatibility: workItems may not exist in old data
+        setWorkItems(data.workItems ?? []);
       } catch (err) {
         setError('Fout bij het laden van gegevens');
         console.error(err);
