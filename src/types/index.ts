@@ -6,14 +6,11 @@ export type Discipline =
   | 'Tegelwerk'
   | 'Timmerwerk';
 
-// Akkoord Status Type
-export type AkkoordStatus = 'JA' | 'NTB' | 'NEE';
-
 // Project Status Types
 export type ProjectStatus = 'planning' | 'in_progress' | 'completed' | 'on_hold';
 
-// Project Category Types
-export type ProjectCategory = 'Mutatie' | 'Renovatie' | 'Specials' | 'Woningbouw' | 'Utiliteit' | 'Anders';
+// Akkoord Status — approval state of a spec sheet
+export type AkkoordStatus = 'JA' | 'NTB' | 'NEE';
 
 // Customer Information
 export interface Customer {
@@ -38,71 +35,68 @@ export interface Project {
   startDate: string;
   endDate: string;
   status: ProjectStatus;
-  projectNummer: string;    // Added for reference
-  category: ProjectCategory;
-  bedrijfsleider: string;
-  uitvoerder: string;
-  werkvoorbereider: string;
+  projectNummer: string;
   createdAt: string;
   updatedAt: string;
 }
 
 // Specification Sheet Header
 export interface SpecSheetHeader {
-  opdrachtgever: string;    // Client name
-  bouwdeel: string;         // Construction part
-  project: string;          // Project name (from parent project)
-  verdieping: string;       // Floor/level
-  projectNummer: string;    // Project number (important - searchable)
-  specSheetNumber: number;  // Specification sheet number (sequential from 1)
-  omschrijving: string;     // Description/title of the specification (required)
-  datumUitvoering: string;  // Execution date
-  datum: string;           // Date
-  datumGemeld: string;     // Reported date
-  discipline: Discipline;  // Discipline
-  datumVerstrekt: string;  // Provided date
-  akkoord: AkkoordStatus;  // Agreement status (JA/NTB/NEE)
-  ak: number;              // AK percentage (default 15%)
+  opdrachtgever: string;      // Client name
+  bouwdeel: string;           // Construction part
+  project: string;            // Project name (from parent project)
+  verdieping: string;         // Floor/level
+  projectNummer: string;      // Project number (important - searchable)
+  specSheetNumber: number;    // Specification sheet number (sequential from 1)
+  omschrijving: string;       // Description/title of the specification (required)
+  datumUitvoering: string;    // Execution date
+  datum: string;              // Date
+  datumGemeld: string;        // Reported date
+  discipline: Discipline;     // Discipline
+  datumVerstrekt: string;     // Provided date
+  ak: number;                 // AK percentage (default 15%)
+  akkoordStatus: AkkoordStatus; // Approval status: JA / NTB / NEE
 }
 
 // Work Item within Spec Sheet
 export interface SpecWorkItem {
   id: string;
-  item: string;             // Item identifier
-  omschrijving: string;     // Description
-  opmerking: string;        // Note
-  aantal: number;           // #
-  ehd: string;             // Unit
-  prijsPerEhd: number;      // Price per unit
-  prijsTotaal: number;      // Total price (calculated: aantal * prijsPerEhd)
-  inkoopprijs: number;      // Turnover (omzet)
-  ak: number;               // AK percentage for this item
-  categorieen: Record<string, number>; // Dynamic categories with prices
+  item: string;               // Item identifier
+  omschrijving: string;       // Description
+  opmerking: string;          // Note
+  aantal: number;             // #
+  ehd: string;                // Unit
+  prijsPerEhd: number;        // Price per unit (verkoopprijs)
+  prijsTotaal: number;        // Total sell price (aantal * prijsPerEhd)
+  inkoopprijs: number;        // Total purchase cost (aantal * sum of categorieen unit prices)
+  ak: number;                 // AK percentage for this item
+  categorieen: Record<string, number>; // Category unit prices (per ehd)
 }
 
 // Specification Sheet Totals
 export interface SpecSheetTotals {
-  materiaalMsWp: number;           // Material MS W/P
-  arbeidMsWp: number;              // Labor MS W/P
-  afwerkenMs: number;              // Finishing MS
-  materiaalSysteemplafonds: number; // Material System ceilings
-  arbeidSysteemplafonds: number;    // Labor System ceilings
-  transport: number;               // Transport
-  stucwerk: number;                // Plastering
-  schilderwerk: number;            // Painting
-  tegelwerk: number;               // Tiling
-  brandpreventie: number;          // Fire prevention
-  timmerwerk: number;              // Carpentry
-  vloeren: number;                 // Floors
-  overige: number;                 // Other
-  overige2: number;                // Other 2
-  overige3: number;                // Other 3
-  kosten: number;                  // Costs
-  omzet: number;                   // Turnover (total price)
-  ak: number;                      // AK percentage (default 15%)
-  kostenTotaal: number;            // Total costs
-  winst: number;                   // Profit
-  winstPercentage: number;         // Profit percentage
+  materiaalMsWp: number;
+  arbeidMsWp: number;
+  afwerkenMs: number;
+  materiaalSysteemplafonds: number;
+  arbeidSysteemplafonds: number;
+  transport: number;
+  stucwerk: number;
+  schilderwerk: number;
+  tegelwerk: number;
+  brandpreventie: number;
+  timmerwerk: number;
+  vloeren: number;
+  overige: number;
+  overige2: number;
+  overige3: number;
+  kosten: number;             // Sum of all category totals (inkoopkosten excl. AK)
+  omzet: number;              // Total sell price
+  ak: number;                 // Kept for backwards compat (not used — per-item AK)
+  akBedrag: number;           // Total AK amount (sum of item AK amounts)
+  kostenTotaal: number;       // Total costs = kosten + akBedrag
+  winst: number;              // Profit = omzet - kostenTotaal
+  winstPercentage: number;    // Profit percentage
 }
 
 // Specification Sheet Model
@@ -143,10 +137,6 @@ export interface ProjectFormData {
   endDate: string;
   status: ProjectStatus;
   projectNummer: string;
-  category: ProjectCategory;
-  bedrijfsleider: string;
-  uitvoerder: string;
-  werkvoorbereider: string;
 }
 
 export interface SpecSheetFormData {
@@ -161,7 +151,7 @@ export interface SpecWorkItemFormData {
   aantal: string;
   ehd: string;
   prijsPerEhd: string;
-  inkoopprijs: string;
+  inkoopprijs: string;    // auto-calculated: aantal × sum(categorieen unit prices)
   ak: string;
   categorieen: Record<string, string>;
 }
@@ -169,7 +159,6 @@ export interface SpecWorkItemFormData {
 // Legacy types (for backward compatibility during transition)
 export interface WorkItem {
   id: string;
-  projectId: string;
   type: 'meerwerk' | 'minderwerk';
   description: string;
   amount: number;
@@ -190,15 +179,14 @@ export interface WorkItemFormData {
 export type WorkItemType = 'meerwerk' | 'minderwerk';
 export type WorkCategory = 'afwerking' | 'installatie' | 'constructie' | 'materialen' | 'arbeid' | 'overig';
 
-// Legacy label mappings
 export const WORK_ITEM_TYPE_LABELS: Record<WorkItemType, string> = {
   meerwerk: 'Meerwerk',
-  minderwerk: 'Minderwerk'
+  minderwerk: 'Minderwerk',
 };
 
 export const WORK_ITEM_TYPE_COLORS: Record<WorkItemType, string> = {
   meerwerk: 'bg-green-100 text-green-800',
-  minderwerk: 'bg-red-100 text-red-800'
+  minderwerk: 'bg-red-100 text-red-800',
 };
 
 export const WORK_CATEGORY_LABELS: Record<WorkCategory, string> = {
@@ -207,7 +195,7 @@ export const WORK_CATEGORY_LABELS: Record<WorkCategory, string> = {
   constructie: 'Constructie',
   materialen: 'Materialen',
   arbeid: 'Arbeid',
-  overig: 'Overig'
+  overig: 'Overig',
 };
 
 // Available Categories for Work Items
@@ -226,7 +214,7 @@ export const WORK_ITEM_CATEGORIES = [
   'Vloeren',
   'Overige',
   'Overige2',
-  'Overige3'
+  'Overige3',
 ] as const;
 
 export type WorkItemCategory = typeof WORK_ITEM_CATEGORIES[number];
@@ -237,7 +225,14 @@ export const DISCIPLINE_OPTIONS: Discipline[] = [
   'Schilderwerk',
   'Stucwerk',
   'Tegelwerk',
-  'Timmerwerk'
+  'Timmerwerk',
+];
+
+// Akkoord Status Options
+export const AKKOORD_OPTIONS: { value: AkkoordStatus; label: string }[] = [
+  { value: 'NTB', label: 'NTB' },
+  { value: 'JA',  label: 'JA - Akkoord' },
+  { value: 'NEE', label: 'NEE - Niet akkoord' },
 ];
 
 // Validation Error Type
@@ -250,7 +245,6 @@ export interface ValidationError {
 export interface StorageData {
   projects: Project[];
   specSheets: SpecSheet[];
-  workItems: WorkItem[];
 }
 
 // Export Data Type
@@ -259,7 +253,6 @@ export interface ExportData {
   exportedAt: string;
   projects: Project[];
   specSheets: SpecSheet[];
-  workItems: WorkItem[];
 }
 
 // Status Label Mapping
@@ -267,34 +260,20 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   planning: 'Planning',
   in_progress: 'In uitvoering',
   completed: 'Afgerond',
-  on_hold: 'On hold'
+  on_hold: 'On hold',
 };
 
 export const PROJECT_STATUS_COLORS: Record<ProjectStatus, string> = {
   planning: 'bg-blue-100 text-blue-800',
   in_progress: 'bg-yellow-100 text-yellow-800',
   completed: 'bg-green-100 text-green-800',
-  on_hold: 'bg-orange-100 text-orange-800'
+  on_hold: 'bg-orange-100 text-orange-800',
 };
 
-// Discipline Label Mapping
 export const DISCIPLINE_LABELS: Record<Discipline, string> = {
   Brandpreventie: 'Brandpreventie',
   Schilderwerk: 'Schilderwerk',
   Stucwerk: 'Stucwerk',
   Tegelwerk: 'Tegelwerk',
-  Timmerwerk: 'Timmerwerk'
-};
-
-// Akkoord Status Labels
-export const AKKOORD_LABELS: Record<AkkoordStatus, string> = {
-  JA: 'JA',
-  NTB: 'NTB',
-  NEE: 'NEE'
-};
-
-export const AKKOORD_COLORS: Record<AkkoordStatus, string> = {
-  JA: 'bg-green-100 text-green-800 border-green-200',
-  NTB: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  NEE: 'bg-red-100 text-red-800 border-red-200'
+  Timmerwerk: 'Timmerwerk',
 };

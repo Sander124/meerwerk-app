@@ -1,48 +1,65 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useParams } from 'react-router-dom';
 import { LayoutDashboard, FolderOpen } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 
 export const Sidebar = () => {
-  const navItems = [
-    {
-      to: '/',
-      label: 'Dashboard',
-      icon: <LayoutDashboard className="w-5 h-5" />
-    },
-    {
-      to: '/projects',
-      label: 'Projecten',
-      icon: <FolderOpen className="w-5 h-5" />
-    }
-  ];
+  const params = useParams<{ id?: string; projectId?: string }>();
+  const { getProject } = useApp();
+
+  const currentProjectId = params.id || params.projectId;
+  const currentProject = currentProjectId ? getProject(currentProjectId) : undefined;
 
   return (
-    <aside className="w-48 bg-white border-r border-zinc-200/50 flex flex-col">
+    <aside className="sidebar">
       {/* Logo */}
-      <div className="h-16 flex items-center px-6 border-b border-zinc-200/50">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Meerwerk</h1>
-        <span className="text-sm text-muted-foreground ml-1">App</span>
+      <div className="sidebar-logo">
+        <div className="sidebar-logo-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="8" width="4" height="7" fill="white" rx="0.5"/>
+            <rect x="6" y="5" width="4" height="10" fill="white" rx="0.5"/>
+            <rect x="11" y="2" width="4" height="13" fill="white" rx="0.5"/>
+          </svg>
+        </div>
+        <div>
+          <div className="sidebar-logo-name">Kwakman Groep</div>
+          <div className="sidebar-logo-tagline">Meerwerk Beheer</div>
+        </div>
       </div>
 
       {/* Navigation */}
-      <nav className="p-4 space-y-1 flex-1">
-        {navItems.map(item => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) => `
-              flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium
-              transition-colors
-              ${isActive
-                ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/50'
-              }
-            `}
-          >
-            {item.icon}
-            {item.label}
-          </NavLink>
-        ))}
+      <nav className="sidebar-nav">
+        <div className="nav-group-label">Navigatie</div>
+
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+        >
+          <LayoutDashboard size={14} />
+          Dashboard
+        </NavLink>
+
+        <NavLink
+          to="/projects"
+          className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+        >
+          <FolderOpen size={14} />
+          Projecten
+        </NavLink>
       </nav>
+
+      {/* Active project context */}
+      {currentProject && (
+        <div className="sidebar-context">
+          <div className="ctx-label">Actief project</div>
+          <div className="ctx-name">{currentProject.name}</div>
+          <div className="ctx-nr">{currentProject.projectNummer}</div>
+        </div>
+      )}
+
+      <div className="sidebar-footer">
+        v1.0 · lokale opslag
+      </div>
     </aside>
   );
 };

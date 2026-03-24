@@ -4,40 +4,30 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   helperText?: string;
+  mono?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, className = '', id, ...props }, ref) => {
-    const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
-    
+  ({ label, error, helperText, mono, className = '', id, ...props }, ref) => {
+    const inputId = id || label?.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    const isNumber = props.type === 'number';
+
     return (
-      <div className="w-full">
+      <div className="field" style={{ width: '100%' }}>
         {label && (
-          <label 
-            htmlFor={inputId} 
-            className="block text-sm font-medium text-slate-700 mb-1"
-          >
+          <label htmlFor={inputId} className="flabel">
             {label}
           </label>
         )}
         <input
           ref={ref}
           id={inputId}
-          className={`
-            w-full px-3 py-2 border rounded-lg text-slate-900
-            placeholder:text-slate-400
-            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-            disabled:bg-slate-100 disabled:cursor-not-allowed
-            ${error ? 'border-red-500 focus:ring-red-500' : 'border-slate-300'}
-            ${className}
-          `}
+          className={`finput ${error ? 'error' : ''} ${mono || isNumber ? 'mono' : ''} ${className}`}
           {...props}
         />
-        {error && (
-          <p className="mt-1 text-sm text-red-600">{error}</p>
-        )}
+        {error && <span className="ferror">{error}</span>}
         {helperText && !error && (
-          <p className="mt-1 text-sm text-slate-500">{helperText}</p>
+          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{helperText}</span>
         )}
       </div>
     );

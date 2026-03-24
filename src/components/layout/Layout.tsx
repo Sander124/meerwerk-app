@@ -1,21 +1,22 @@
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Sidebar } from './Sidebar';
+import { Header, type Crumb } from './Header';
 
 interface LayoutProps {
   children: ReactNode;
   title: string;
+  breadcrumbs?: Crumb[];
+  actions?: ReactNode;
 }
 
-export const Layout = ({ children }: LayoutProps) => {
-  return (
-    <div className="min-h-screen bg-slate-50 flex">
-      <Sidebar />
-
-      <div className="flex-1">
-        <main className="p-4 lg:p-8">
-          {children}
-        </main>
+export const Layout = ({ children, title, breadcrumbs, actions }: LayoutProps) => (
+  <div className="shell">
+    <Sidebar />
+    <div className="shell-main">
+      <Header title={title} breadcrumbs={breadcrumbs} actions={actions} />
+      <div className="shell-content page-in">
+        {children}
       </div>
     </div>
-  );
-};
+  </div>
+);

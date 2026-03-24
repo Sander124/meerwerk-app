@@ -6,348 +6,230 @@ import { Button, Input, Select, Modal } from '../components/common';
 import { validateProject, formatValidationErrors } from '../lib/validation';
 import type { ProjectFormData } from '../types';
 import { PROJECT_STATUS_LABELS } from '../types';
-import type { ProjectCategory } from '../types';
+import { Trash2 } from 'lucide-react';
 
-const defaultFormData: ProjectFormData = {
-  name: '',
-  customer: {
-    name: '',
-    email: '',
-    phone: ''
-  },
-  address: {
-    street: '',
-    postalCode: '',
-    city: ''
-  },
-  startDate: '',
-  endDate: '',
-  status: 'planning',
-  projectNummer: '',
-  category: 'Woningbouw',
-  bedrijfsleider: '',
-  uitvoerder: '',
-  werkvoorbereider: ''
+const empty: ProjectFormData = {
+  name: '', projectNummer: '', status: 'planning',
+  customer: { name: '', email: '', phone: '' },
+  address: { street: '', postalCode: '', city: '' },
+  startDate: '', endDate: '',
 };
 
 export const ProjectForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { addProject, updateProject, getProject, deleteProject } = useApp();
-  
-  const isEditing = Boolean(id);
-  const [formData, setFormData] = useState<ProjectFormData>(defaultFormData);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
-  // Load project data if editing
+  const isEditing = Boolean(id);
+  const [form, setForm] = useState<ProjectFormData>(empty);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
   useEffect(() => {
     if (isEditing && id) {
-      const project = getProject(id);
-      if (project) {
-        setFormData({
-          name: project.name,
-          customer: { ...project.customer },
-          address: { ...project.address },
-          startDate: project.startDate,
-          endDate: project.endDate || '',
-          status: project.status,
-          projectNummer: project.projectNummer,
-          category: project.category,
-          bedrijfsleider: project.bedrijfsleider,
-          uitvoerder: project.uitvoerder,
-          werkvoorbereider: project.werkvoorbereider
+      const p = getProject(id);
+      if (p) {
+        setForm({
+          name: p.name, projectNummer: p.projectNummer, status: p.status,
+          customer: { ...p.customer }, address: { ...p.address },
+          startDate: p.startDate, endDate: p.endDate || '',
         });
       }
     }
   }, [id, isEditing, getProject]);
 
-  const handleChange = (field: string, value: string) => {
+  const set = (field: string, value: string) => {
     if (field.includes('.')) {
       const [parent, child] = field.split('.');
-      setFormData(prev => ({
+      setForm(prev => ({
         ...prev,
-        [parent]: {
-          ...(prev[parent as keyof ProjectFormData] as object),
-          [child]: value
-        }
+        [parent]: { ...(prev[parent as keyof ProjectFormData] as object), [child]: value },
       }));
     } else {
-      setFormData(prev => ({ ...prev, [field]: value }));
+      setForm(prev => ({ ...prev, [field]: value }));
     }
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[field];
-        return newErrors;
-      });
-    }
+    if (errors[field]) setErrors(prev => { const e = { ...prev }; delete e[field]; return e; });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validate
-    const validationErrors = validateProject(formData);
-    if (validationErrors.length > 0) {
-      setErrors(formatValidationErrors(validationErrors));
-      return;
-    }
-
-    setIsSubmitting(true);
+    const errs = validateProject(form);
+    if (errs.length > 0) { setErrors(formatValidationErrors(errs)); return; }
+    setSaving(true);
     try {
-      if (isEditing && id) {
-        await updateProject(id, formData);
-      } else {
-        await addProject(formData);
-      }
+      if (isEditing && id) { await updateProject(id, form); } else { await addProject(form); }
       navigate('/projects');
-    } catch (error) {
-      console.error('Error saving project:', error);
+    } catch {
       setErrors({ submit: 'Er is iets misgegaan bij het opslaan.' });
-    } finally {
-      setIsSubmitting(false);
-    }
+    } finally { setSaving(false); }
   };
 
   const handleDelete = async () => {
     if (!id) return;
-    
-    setIsDeleting(true);
-    try {
-      await deleteProject(id);
-      navigate('/projects');
-    } catch (error) {
-      console.error('Error deleting project:', error);
-      setErrors({ submit: 'Er is iets misgegaan bij het verwijderen.' });
-    } finally {
-      setIsDeleting(false);
-      setShowDeleteModal(false);
-    }
+    setDeleting(true);
+    try { await deleteProject(id); navigate('/projects'); }
+    catch { setErrors({ submit: 'Verwijderen mislukt.' }); }
+    finally { setDeleting(false); setShowDelete(false); }
   };
 
-  const statusOptions = Object.entries(PROJECT_STATUS_LABELS).map(([value, label]) => ({
-    value,
-    label
-  }));
-  
-  const categoryOptions: ProjectCategory[] = [
-    'Mutatie',
-    'Renovatie',
-    'Specials',
-    'Woningbouw',
-    'Utiliteit',
-    'Anders'
-  ];
+  const statusOptions = Object.entries(PROJECT_STATUS_LABELS).map(([v, l]) => ({ value: v, label: l }));
 
   return (
-    <Layout title={isEditing ? 'Project Bewerken' : 'Nieuw Project'}>
-      <div className="max-w-3xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-900">{isEditing ? 'Project Bewerken' : 'Nieuw project'}</h1>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Error Message */}
-          {errors.submit && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-              {errors.submit}
-            </div>
-          )}
-
-          {/* Project Info */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Projectgegevens</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Projectnaam"
-                value={formData.name}
-                onChange={e => handleChange('name', e.target.value)}
-                error={errors.name}
-                placeholder="Bijv. Renovatie woning"
-                required
-              />
-              <Input
-                label="Projectnummer"
-                value={formData.projectNummer}
-                onChange={e => handleChange('projectNummer', e.target.value)}
-                placeholder="Bijv. PRJ-2024-001"
-                required
-              />
-              <Select
-                label="Status"
-                value={formData.status}
-                onChange={e => handleChange('status', e.target.value)}
-                options={statusOptions}
-              />
-              <Select
-                label="Werk Categorie"
-                value={formData.category}
-                onChange={e => handleChange('category', e.target.value)}
-                options={categoryOptions.map(cat => ({ value: cat, label: cat }))}
-              />
-              <Input
-                label="Startdatum"
-                type="date"
-                value={formData.startDate}
-                onChange={e => handleChange('startDate', e.target.value)}
-                error={errors.startDate}
-                required
-              />
-              <Input
-                label="Einddatum"
-                type="date"
-                value={formData.endDate}
-                onChange={e => handleChange('endDate', e.target.value)}
-                error={errors.endDate}
-              />
-            </div>
+    <Layout
+      title={isEditing ? 'Project bewerken' : 'Nieuw project'}
+      breadcrumbs={[
+        { label: 'Projecten', to: '/projects' },
+        { label: isEditing ? 'Bewerken' : 'Nieuw project' },
+      ]}
+    >
+      <div style={{ maxWidth: 760 }}>
+        {errors.submit && (
+          <div style={{
+            background: 'var(--red-bg)', border: '1px solid #FECACA',
+            color: 'var(--red)', padding: '9px 12px', borderRadius: 'var(--r-md)',
+            fontSize: 12.5, marginBottom: 14,
+          }}>
+            {errors.submit}
           </div>
+        )}
 
-          {/* Customer Info */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Klantgegevens</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Naam"
-                value={formData.customer.name}
-                onChange={e => handleChange('customer.name', e.target.value)}
-                error={errors['customer.name']}
-                placeholder="Naam klant"
-                required
-              />
-              <Input
-                label="E-mail"
-                type="email"
-                value={formData.customer.email}
-                onChange={e => handleChange('customer.email', e.target.value)}
-                error={errors['customer.email']}
-                placeholder="email@example.com"
-              />
-              <Input
-                label="Telefoon"
-                type="tel"
-                value={formData.customer.phone}
-                onChange={e => handleChange('customer.phone', e.target.value)}
-                error={errors['customer.phone']}
-                placeholder="06-12345678"
-              />
-            </div>
-          </div>
-
-          {/* Address Info */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Projectadres</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-2">
+        <form onSubmit={handleSubmit}>
+          {/* Projectgegevens */}
+          <div className="panel">
+            <div className="panel-head"><span className="panel-head-title">Projectgegevens</span></div>
+            <div className="panel-body">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <Input
+                    label="Projectnaam *"
+                    value={form.name}
+                    onChange={e => set('name', e.target.value)}
+                    error={errors.name}
+                    placeholder="Naam van het project"
+                  />
+                </div>
                 <Input
-                  label="Straat en huisnummer"
-                  value={formData.address.street}
-                  onChange={e => handleChange('address.street', e.target.value)}
+                  label="Projectnummer *"
+                  value={form.projectNummer}
+                  onChange={e => set('projectNummer', e.target.value)}
+                  placeholder="PRJ-2024-001"
+                />
+                <Select
+                  label="Status"
+                  value={form.status}
+                  onChange={e => set('status', e.target.value)}
+                  options={statusOptions}
+                />
+                <Input
+                  label="Startdatum *"
+                  type="date"
+                  value={form.startDate}
+                  onChange={e => set('startDate', e.target.value)}
+                  error={errors.startDate}
+                />
+                <Input
+                  label="Einddatum"
+                  type="date"
+                  value={form.endDate}
+                  onChange={e => set('endDate', e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Opdrachtgever */}
+          <div className="panel">
+            <div className="panel-head"><span className="panel-head-title">Opdrachtgever</span></div>
+            <div className="panel-body">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                <Input
+                  label="Naam *"
+                  value={form.customer.name}
+                  onChange={e => set('customer.name', e.target.value)}
+                  error={errors['customer.name']}
+                  placeholder="Naam opdrachtgever"
+                />
+                <Input
+                  label="E-mailadres"
+                  type="email"
+                  value={form.customer.email}
+                  onChange={e => set('customer.email', e.target.value)}
+                  placeholder="email@example.com"
+                />
+                <Input
+                  label="Telefoonnummer"
+                  type="tel"
+                  value={form.customer.phone}
+                  onChange={e => set('customer.phone', e.target.value)}
+                  placeholder="06-12345678"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Adres */}
+          <div className="panel">
+            <div className="panel-head"><span className="panel-head-title">Projectadres</span></div>
+            <div className="panel-body">
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 12 }}>
+                <Input
+                  label="Straat en huisnummer *"
+                  value={form.address.street}
+                  onChange={e => set('address.street', e.target.value)}
                   error={errors['address.street']}
                   placeholder="Straat 123"
-                  required
                 />
-              </div>
-              <Input
-                label="Postcode"
-                value={formData.address.postalCode}
-                onChange={e => handleChange('address.postalCode', e.target.value)}
-                error={errors['address.postalCode']}
-                placeholder="1234 AB"
-                required
-              />
-              <div className="md:col-span-3">
                 <Input
-                  label="Plaats"
-                  value={formData.address.city}
-                  onChange={e => handleChange('address.city', e.target.value)}
+                  label="Postcode *"
+                  value={form.address.postalCode}
+                  onChange={e => set('address.postalCode', e.target.value)}
+                  error={errors['address.postalCode']}
+                  placeholder="1234 AB"
+                />
+                <Input
+                  label="Plaats *"
+                  value={form.address.city}
+                  onChange={e => set('address.city', e.target.value)}
                   error={errors['address.city']}
                   placeholder="Amsterdam"
-                  required
                 />
               </div>
-            </div>
-          </div>
-
-          {/* Team Members */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Teamleden</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Bedrijfsleider"
-                value={formData.bedrijfsleider}
-                onChange={e => handleChange('bedrijfsleider', e.target.value)}
-                placeholder="Naam bedrijfsleider"
-              />
-              <Input
-                label="Uitvoerder"
-                value={formData.uitvoerder}
-                onChange={e => handleChange('uitvoerder', e.target.value)}
-                placeholder="Naam uitvoerder"
-              />
-              <Input
-                label="Werkvoorbereider"
-                value={formData.werkvoorbereider}
-                onChange={e => handleChange('werkvoorbereider', e.target.value)}
-                placeholder="Naam werkvoorbereider"
-              />
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-between">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
             <div>
               {isEditing && (
-                <Button
-                  type="button"
-                  variant="danger"
-                  onClick={() => setShowDeleteModal(true)}
-                >
-                  Project Verwijderen
+                <Button type="button" variant="ghost" size="sm" onClick={() => setShowDelete(true)}>
+                  <Trash2 size={13} /> Project verwijderen
                 </Button>
               )}
             </div>
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => navigate(-1)}
-              >
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
                 Annuleren
               </Button>
-              <Button type="submit" isLoading={isSubmitting}>
-                {isEditing ? 'Wijzigingen Opslaan' : 'Project Aanmaken'}
+              <Button type="submit" isLoading={saving}>
+                {isEditing ? 'Wijzigingen opslaan' : 'Project aanmaken'}
               </Button>
             </div>
           </div>
         </form>
-
-        {/* Delete Confirmation Modal */}
-        <Modal
-          isOpen={showDeleteModal}
-          onClose={() => setShowDeleteModal(false)}
-          title="Project Verwijderen"
-          size="sm"
-        >
-          <div className="space-y-4">
-            <p className="text-slate-600">
-              Weet u zeker dat u dit project wilt verwijderen? Alle bijbehorende meerwerk- en minderwerk items worden ook verwijderd.
-            </p>
-            <div className="flex justify-end gap-3">
-              <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
-                Annuleren
-              </Button>
-              <Button variant="danger" onClick={handleDelete} isLoading={isDeleting}>
-                Verwijderen
-              </Button>
-            </div>
-          </div>
-        </Modal>
       </div>
+
+      <Modal isOpen={showDelete} onClose={() => setShowDelete(false)} title="Project verwijderen" size="sm">
+        <p style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 16 }}>
+          Weet u zeker dat u project <strong>{form.name}</strong> wilt verwijderen?
+          Alle specificatiebladen worden ook verwijderd. Dit kan niet ongedaan worden gemaakt.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <Button variant="secondary" onClick={() => setShowDelete(false)}>Annuleren</Button>
+          <Button variant="danger" onClick={handleDelete} isLoading={deleting}>Definitief verwijderen</Button>
+        </div>
+      </Modal>
     </Layout>
   );
 };
